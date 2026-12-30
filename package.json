@@ -1,11 +1,1 @@
-{
-  "name": "codeon-kr",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "build": "node build.mjs",
-    "check": "node --check dist/server/index.js && node --check worker/client.js",
-    "start": "node local.mjs"
-  }
-}
+{"name":"codeon-pages","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node scripts/build.mjs","update":"node scripts/update.mjs","test":"node scripts/test.mjs"}}

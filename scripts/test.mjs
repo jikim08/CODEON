@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseDetailHTML,mergeContests,crawlSnapshot} from '../crawler/crawl.js';
+const data=JSON.parse(readFileSync(new URL('../data/contests.json',import.meta.url),'utf8'));
+assert.ok(data.contests.length>0);
+const fixture='<main><h1>개발 테스트 해커톤</h1><h2>접수 기간</h2><p>2026년 12월 30일 ~ 2027년 1월 20일</p><h2>주최</h2><p>테스트 기관</p><h2>참가 자격</h2><p>대학생</p><h2>상금</h2><p>100만원</p><h2>공모 주제</h2><p>AI 앱 개발</p></main>';
+const parsed=parseDetailHTML(fixture,'https://teca-official.co.kr/hackathon/test',[],'2026-12-30');
+assert.equal(parsed.deadline,'2027-01-20');assert.equal(parsed.organizer,'테스트 기관');
+assert.equal(parseDetailHTML(fixture,'https://teca-official.co.kr/hackathon/test',[],'2027-01-22'),null);
+const first=mergeContests(data.contests,[parsed],'2026-12-30T00:00:00Z');
+assert.equal(first.contests.length,data.contests.length+1);
+const second=mergeContests(first.contests,[{...parsed,deadline:'2027-01-21'}],'2026-12-30T00:00:00Z');
+assert.equal(second.contests.length,first.contests.length);
+assert.equal(second.contests.find(x=>x.title===parsed.title).deadline,'2027-01-21');
+assert.equal(mergeContests(second.contests,[{...parsed,deadline:'2027-02-30'}]).saved,0);
+const failed=await crawlSnapshot(data,async()=>{throw new Error('mock source offline')});
+assert.deepEqual(failed.contests,data.contests);assert.equal(failed.updatedAt,data.updatedAt);
+console.log('PASS: 데이터 유효성, 상세 공고 파싱, 중복 제거, 갱신 실패 시 기존 데이터 유지');

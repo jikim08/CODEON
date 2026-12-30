@@ -1,40 +1,52 @@
-# CODE:ON
+# CODE:ON — GitHub Pages 버전
 
-국내 AI, 소프트웨어, 개발 해커톤 및 공모전 수집 서비스.
+국내 AI, SW 및 개발 해커톤 공고. 별도 서버/DB 설치 없이 운영합니다.
+
+## 배포 순서
+
+1. GitHub에서 **Public** 저장소를 새로 생성합니다. 이름 예: `codeon`. README, .gitignore, License 자동 생성 옵션은 선택하지 않습니다.
+2. 압축을 풀고 이 파일이 있는 프로젝트 루트에서 다음 명령을 실행합니다.
+
+```bash
+git init
+git add .
+git commit -m "Initial CODE:ON"
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/codeon.git
+git push -u origin main
+```
+
+3. 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정합니다.
+4. 저장소 **Actions → Update contests and deploy → Run workflow**를 클릭해 `main`에서 실행합니다.
+5. 완료 후 **Settings → Pages**에서 배포 주소를 확인합니다. 기본 주소 예: https://YOUR_USERNAME.github.io/codeon/
+
+GitHub Actions가 오전 9시 7분(한국 시간)마다 실행됩니다. 직접 크롤링을 실행하려면 Actions 화면에서 Run workflow를 사용하세요. 웹사이트의 목록 새로고침 버튼은 배포된 최신 JSON을 다시 읽습니다.
 
 ## 구성
-- `worker/`: Cloudflare Worker의 서버, 공개 공고 수집기 및 반응형 인터페이스.
-- `drizzle/0000_contests.sql`: D1 공고 및 갱신 메타데이터 테이블.
-- `node build.mjs`: 의존성 없는 단일 Worker ES module 빌드.
-- `GET /api/contests`: 공고 목록, 마지막 갱신 정보.
-- `POST /api/refresh`: TECA 현재/다음 달 공개 목록과 공고 페이지 직접 조회 및 검증된 공고 갱신.
-- `POST /mcp`: list_contests / crawl_contests / upsert_contests.
-- 관심 공고는 브라우저 LocalStorage에 저장됩니다.
 
-## 자동 수집
-매일 한국 시간 오전 9시에 MCP crawl_contests를 호출하고, 공개 웹 검색으로 데이콘, 링커리어, 위비티, 온오프믹스, 이벤터스 등에서 실제 접수 가능한 국내 개발 공모전을 추가 확인하도록 Sites 자동화에 연결하는 설계입니다. 직접 크롤링 실패 시 기존 데이터는 유지됩니다. upsert_contests는 제목 및 원문 URL 기준으로 중복을 방지합니다. 마감 상태는 한국 날짜 기준으로 표시하며, 상세 마감 시각은 공식 원문을 확인해야 합니다.
+- `web/`: 정적 HTML, CSS, JS.
+- `crawler/`: 공개 공고 파서 및 수집기 (TECA, 위비티, PyTorchKR).
+- `data/contests.json`: 저장소에 유지되는 공고 데이터.
+- `scripts/update.mjs`: 목록 수집, 중복 방지 및 JSON 갱신.
+- `scripts/build.mjs`: GitHub Pages에 게시할 dist 생성.
+- `.github/workflows/update-and-deploy.yml`: push 시 배포, 매일 정해진 시각 및 수동 실행 시 수집·커밋·배포.
 
-## 로컬 실행 (macOS / Windows / Linux)
-Node.js 24 LTS를 권장합니다. 추가 npm 패키지와 유료 API 키는 필요하지 않습니다.
+## 로컬 테스트
 
+Node.js 24 권장. 패키지를 별도로 설치하지 않습니다.
 ```bash
-npm start
-```
-
-브라우저에서 http://localhost:3000 으로 접속합니다. 포트를 변경하려면 `PORT=8080 npm start`를 사용합니다(macOS/Linux).
-- 데이터는 `data/codeon.sqlite`에 영구 저장됩니다.
-- 서버가 실행된 동안 매일 오전 9시(KST)부터 자동 갱신을 시도합니다. 9시 이후 처음 서버를 시작하면 그날 수집 이력이 없는 경우 갱신합니다.
-- 사이트의 정보 갱신 버튼으로 수동 크롤링할 수 있습니다.
-- 데이터 수집은 TECA의 월간 해커톤 목록, 위비티의 IT 공모전, PyTorchKR 행사·이벤트 홍보 페이지에서 명시적인 접수 날짜와 기술 공모전 키워드를 갖춘 상세 공고를 확인하도록 구현했습니다. 사이트 구조가 바뀌거나 접속이 차단되면 해당 공고를 건너뜁니다.
-- 정확한 마감 시각, 참가 대상, 시상 내역은 원문에서 확인하세요.
-- 자동 갱신은 서버가 켜져 있을 때만 동작합니다. 24시간 갱신을 위해서는 서버/클라우드 배포가 필요합니다.
-- 초기 10건은 2026-12-30에 공개 검색으로 확인한 공고이며, 실제 실행 시 새로운 공고가 수집됩니다.
-
-## 검증
-```bash
+npm test
 npm run build
-npm run check
-node test.mjs
+cd dist
+python3 -m http.server 8000
 ```
+http://localhost:8000 접속. 실제 수집은 루트에서 `npm run update`.
 
-코드 검사 및 모의 HTTP 응답/SQLite 통합 검사를 제공합니다. 제작 환경의 외부 네트워크와 로컬 포트 제한으로 라이브 크롤링, 배포 및 브라우저 실행 검증은 하지 못했습니다.
+## 주의사항
+
+- Public 저장소 및 Pages는 공개됩니다. 계정 비밀정보나 API 키는 업로드하지 마세요. 별도의 API 키나 개인 액세스 토큰은 필요하지 않습니다.
+- 스케줄은 00:07 UTC = 09:07 KST입니다. 실행 지연이 발생할 수 있으며 장기 미활동 시 스케줄이 비활성화될 수 있습니다.
+- 크롤러는 소스 목록과 상세 HTML의 공개된 정보만 읽습니다. 외부 사이트가 구조를 변경하거나 접근을 제한하면 해당 공고 수집이 실패할 수 있습니다. 접근 제한을 우회하지 않으며 이전 데이터를 보존합니다.
+- GitHub Actions가 데이터 파일을 main에 직접 커밋하도록 contents: write 권한을 선언했습니다. 저장소 정책상 main에 봇 커밋을 금지하면 수집 후 저장이 실패할 수 있습니다.
+- 초기 데이터 10건은 2026-12-30 확인 내용입니다. 실제 마감 시각 및 참가 조건은 원문을 확인하세요.
+- 모의 응답을 이용한 파싱, 데이터 처리 테스트 및 정적 빌드를 완료했습니다. 현재 제작 환경에서 라이브 크롤링 및 GitHub Actions 실배포는 확인하지 못했습니다.

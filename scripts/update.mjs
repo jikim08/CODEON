@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync,renameSync} from 'node:fs';
+import {crawlSnapshot} from '../crawler/crawl.js';
+const path=new URL('../data/contests.json',import.meta.url);
+const input=JSON.parse(readFileSync(path,'utf8'));
+const result=await crawlSnapshot(input);
+const temporary=new URL('../data/contests.json.tmp',import.meta.url);
+writeFileSync(temporary,JSON.stringify(result,null,2)+'\n');
+renameSync(temporary,path);
+console.log(result.refreshReport);
+console.table(result.reports);
+if(result.reports.every(r=>r.parsed===0&&r.errors>0))console.warn('모든 출처 수집 실패: 기존 공고를 그대로 게시합니다.');
