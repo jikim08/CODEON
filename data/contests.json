@@ -152,13 +152,13 @@
     }
   ],
   "updatedAt": "2026-12-30T11:20:00+09:00",
-  "lastAttempt": "2027-01-01T06:32:03.595Z",
+  "lastAttempt": "2027-01-02T05:52:28.062Z",
   "refreshReport": "신규 확인 공고 없음 (기존 정보 유지)",
-  "today": "2027-01-01",
+  "today": "2027-01-02",
   "reports": [
     {
       "source": "TECA",
-      "discovered": 27,
+      "discovered": 32,
       "parsed": 0,
       "errors": 0
     },
